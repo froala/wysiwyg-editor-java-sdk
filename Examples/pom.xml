@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.froala</groupId>
+    <artifactId>wysiwyg-editor-java-sdk-parent</artifactId>
+    <version>6.0.0</version>
+  </parent>
+
+  <artifactId>wysiwyg-editor-java-sdk-examples</artifactId>
+  <packaging>war</packaging>
+
+  <name>Froala WYSIWYG Editor Java SDK examples</name>
+
+  <properties>
+    <cargo.maven.skip>false</cargo.maven.skip>
+    <maven.deploy.skip>true</maven.deploy.skip>
+    <tomcat.version>11.0.30</tomcat.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.froala</groupId>
+      <artifactId>wysiwyg-editor-java-sdk</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.google.code.gson</groupId>
+      <artifactId>gson</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.tomcat.embed</groupId>
+      <artifactId>tomcat-embed-core</artifactId>
+      <version>${tomcat.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <sourceDirectory>src</sourceDirectory>
+    <testSourceDirectory>test</testSourceDirectory>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-war-plugin</artifactId>
+        <configuration>
+          <warSourceDirectory>WebContent</warSourceDirectory>
+          <webResources>
+            <!-- Installed by "bower install" in this folder. -->
+            <resource>
+              <directory>${project.basedir}</directory>
+              <includes>
+                <include>bower_components/**</include>
+              </includes>
+            </resource>
+          </webResources>
+        </configuration>
+      </plugin>
+      <!-- mvn -pl Examples cargo:run starts the examples on http://localhost:3005/ -->
+      <plugin>
+        <groupId>org.codehaus.cargo</groupId>
+        <artifactId>cargo-maven3-plugin</artifactId>
+        <configuration>
+          <container>
+            <containerId>tomcat11x</containerId>
+            <artifactInstaller>
+              <groupId>org.apache.tomcat</groupId>
+              <artifactId>tomcat</artifactId>
+              <version>${tomcat.version}</version>
+            </artifactInstaller>
+          </container>
+          <configuration>
+            <properties>
+              <cargo.servlet.port>3005</cargo.servlet.port>
+            </properties>
+            <!-- Listen on localhost only. The examples have no login and accept any upload. -->
+            <xmlReplacements>
+              <xmlReplacement>
+                <file>conf/server.xml</file>
+                <xpathExpression>//Server/Service/Connector[@port='3005']</xpathExpression>
+                <attributeName>address</attributeName>
+                <value>localhost</value>
+              </xmlReplacement>
+            </xmlReplacements>
+          </configuration>
+          <deployables>
+            <deployable>
+              <properties>
+                <context>ROOT</context>
+              </properties>
+            </deployable>
+          </deployables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

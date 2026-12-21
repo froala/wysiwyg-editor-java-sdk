@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
-import org.apache.commons.lang.ArrayUtils;
+import java.util.Arrays;
 
 import com.froala.editor.image.ImageOptions;
 import com.froala.editor.image.ImageValidation;
@@ -144,7 +144,7 @@ public final class Image {
 					continue;
 				}
 
-				if (ArrayUtils.contains(imageMimetypes, mimeType)) {
+				if (Arrays.asList(imageMimetypes).contains(mimeType)) {
 
 					Map<Object, Object> imageObj = new HashMap<Object, Object>();
 					imageObj.put("url", folderPath + filename);

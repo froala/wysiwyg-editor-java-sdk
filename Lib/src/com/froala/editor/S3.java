@@ -6,7 +6,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.apache.commons.codec.binary.Base64;
 
 import com.froala.editor.s3.S3Config;
 import com.google.gson.Gson;
@@ -102,7 +101,7 @@ public final class S3 {
 		policy.put("conditions", conditions);
 
 		// Encode policy to base64.
-		String policyBase64 = new String(Base64.encodeBase64(new Gson().toJson(policy).getBytes()));
+		String policyBase64 = java.util.Base64.getEncoder().encodeToString(new Gson().toJson(policy).getBytes());
 
 		// Get signature.
 		String signature;

@@ -2,28 +2,66 @@
 
 Easing the [Froala WYSIWYG HTML Editor](https://github.com/froala/wysiwyg-editor) server side integration in Java projects.
 
-## Dependencies
+## Supported versions
 
-JRE version >= 1.5 is required.
+| SDK version | Java | Servlet container |
+| --- | --- | --- |
+| 6.0 and later | 17 or later, tested on 17 and 25 LTS | Tomcat 10.1 or 11, or any other Servlet 6.0+ (`jakarta.servlet`) container |
+| 5.x and earlier | 1.5 or later | Servlet 3.x or 4.0 (`javax.servlet`), such as Tomcat 9 |
+
+### Upgrading from 5.x
+
+Version 6.0 uses `jakarta.servlet` instead of `javax.servlet`. Your application has to run on a `jakarta.servlet` container, and its own imports have to change from `javax.servlet` to `jakarta.servlet`. If you can't move yet, stay on 5.x.
+
+## Build
+
+You need JDK 17 or later (JDK 25 LTS is recommended) and [Maven](https://maven.apache.org/) 3.9 or later.
+
+```
+mvn install
+```
+
+This builds the SDK and the examples, runs the tests and adds the SDK to your local Maven repository.
 
 ## Installation
 
-1. Clone this repo or download the zip.
+### Maven
 
-2. Import `Lib/wysiwyg-editor-java-sdk.jar` or load `Lib` project directory in your project and import it.
+Run `mvn install` as above, then add the SDK to your project:
 
-3. To run examples:
+```xml
+<dependency>
+  <groupId>com.froala</groupId>
+  <artifactId>wysiwyg-editor-java-sdk</artifactId>
+  <version>6.0.0</version>
+</dependency>
+```
 
- * Open `Examples` and `Lib` projects in your IDE.
- * Run `Examples` on a server like Tomcat. It will be available on `http://localhost:3005/`
+### Jar
 
-## Import lib
+1. Add `Lib/wysiwyg-editor-java-sdk.jar` to your project.
 
- * Eclipse -> Right click on your project -> Build Path -> Configure Build Path... -> Libraries -> Add JARs -> Select `Lib/wysiwyg-editor-java-sdk.jar`.
+2. Add the libraries it needs. This copies them to `Lib/target/dependency`:
 
-## Import project
+```
+mvn -pl Lib dependency:copy-dependencies -DincludeScope=runtime
+```
 
- * Eclipse -> Right click on your project -> Build Path -> Configure Build Path... -> Projects -> Add -> Select `Lib` project.
+### IDE
+
+Import the repository as an existing Maven project in Eclipse, IntelliJ IDEA or VS Code.
+
+## Run the examples
+
+```
+cd Examples
+npx bower install
+cd ..
+mvn install
+mvn -pl Examples cargo:run
+```
+
+The examples run on Tomcat 11 at `http://localhost:3005/`. The Amazon S3 example reads `AWS_BUCKET`, `AWS_REGION`, `AWS_KEY_START`, `AWS_ACL`, `AWS_ACCESS_KEY` and `AWS_SECRET_ACCESS_KEY` from the environment.
 
 ## Documentation
 

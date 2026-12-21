@@ -4,8 +4,8 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.Part;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.Part;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -103,9 +103,16 @@ public final class File {
 		String linkName = fileRoute + name;
 
 		InputStream fileContent = filePart.getInputStream();
-		String absoluteServerPath = getAbsoluteServerPath(req, linkName);
 
-		java.io.File targetFile = new java.io.File(absoluteServerPath);
+		// Look up the folder, not the new file. Tomcat remembers for a few seconds
+		// that a path it was asked for doesn't exist, so the link would return 404.
+		int nameStart = linkName.lastIndexOf('/') + 1;
+		String absoluteFolderPath = getAbsoluteServerPath(req, linkName.substring(0, nameStart));
+		if (absoluteFolderPath == null) {
+			throw new Exception("The upload folder is not available on disk: " + fileRoute);
+		}
+
+		java.io.File targetFile = new java.io.File(absoluteFolderPath, linkName.substring(nameStart));
 
 		// Resize image.
 		if (options instanceof ImageOptions && ((ImageOptions) options).getResizeOptions() != null) {
@@ -129,7 +136,7 @@ public final class File {
 		}
 
 		if (options.getValidation() != null
-				&& !options.getValidation().check(absoluteServerPath, filePart.getContentType())) {
+				&& !options.getValidation().check(targetFile.getPath(), filePart.getContentType())) {
 
 			delete(req, linkName);
 			throw new Exception("File does not meet the validation.");

@@ -6,9 +6,8 @@ import java.util.Calendar;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import javax.servlet.http.Part;
+import jakarta.servlet.http.Part;
 
-import org.apache.commons.codec.binary.Hex;
 
 /**
  * Basic utils.
@@ -61,7 +60,7 @@ public final class Utils {
 	}
 
 	public static String hmac_hex(byte[] key, String data) throws Exception {
-		return new String(Hex.encodeHex(hmac(key, data)));
+		return java.util.HexFormat.of().formatHex(hmac(key, data));
 	}
 	
 	public static String join(String delimiter, String[] elements) {
