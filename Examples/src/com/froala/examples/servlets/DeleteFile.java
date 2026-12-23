@@ -36,7 +36,7 @@ public class DeleteFile extends HttpServlet {
 		String src = request.getParameter("src");
 
 		try {
-			File.delete(request, src);
+			File.delete(request, src, "/public/");
 		} catch (Exception e) {
 			e.printStackTrace();
 			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

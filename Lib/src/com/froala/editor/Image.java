@@ -1,12 +1,11 @@
 package com.froala.editor;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
-
-import java.util.Arrays;
 
 import com.froala.editor.image.ImageOptions;
 import com.froala.editor.image.ImageValidation;
@@ -86,9 +85,25 @@ public final class Image {
 	 *            Used to get the servlet context.
 	 * @param src
 	 *            Server file path.
+	 * @see File#delete(HttpServletRequest, String)
 	 */
 	public static void delete(HttpServletRequest req, String src) {
 		File.delete(req, src);
+	}
+
+	/**
+	 * Delete an image from disk, only if it is in the given folder.
+	 *
+	 * @param req
+	 *            Used to get the servlet context.
+	 * @param src
+	 *            Server file path.
+	 * @param folder
+	 *            Server folder the images were uploaded to, such as "/public/".
+	 * @see File#delete(HttpServletRequest, String, String)
+	 */
+	public static void delete(HttpServletRequest req, String src, String folder) {
+		File.delete(req, src, folder);
 	}
 
 	/**
@@ -131,7 +146,10 @@ public final class Image {
 
 		String[] imageMimetypes = ImageValidation.allowedImageMimeTypesDefault;
 
-		java.io.File folder = new java.io.File(absolutePath);
+		java.io.File folder = absolutePath == null ? null : new java.io.File(absolutePath);
+		if (folder == null || !folder.isDirectory()) {
+			throw new Exception("The image folder is not available on disk: " + folderPath);
+		}
 
 		// Add images.
 		for (java.io.File fileEntry : folder.listFiles()) {

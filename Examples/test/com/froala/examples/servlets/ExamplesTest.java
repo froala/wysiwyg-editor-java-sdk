@@ -96,12 +96,14 @@ class ExamplesTest {
 	}
 
 	private static void delete(String path, String link) throws Exception {
-		HttpResponse<String> response = client.send(
-				HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/x-www-form-urlencoded")
-						.POST(BodyPublishers.ofString("src=" + URLEncoder.encode(link, StandardCharsets.UTF_8))).build(),
-				BodyHandlers.ofString());
+		HttpResponse<String> response = post(path, "src=" + URLEncoder.encode(link, StandardCharsets.UTF_8));
 		assertEquals(200, response.statusCode());
 		assertFalse(Files.exists(file(link)));
+	}
+
+	private static HttpResponse<String> post(String path, String form) throws Exception {
+		return client.send(HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/x-www-form-urlencoded")
+				.POST(BodyPublishers.ofString(form)).build(), BodyHandlers.ofString());
 	}
 
 	private static void assertServed(String link) throws Exception {
@@ -160,6 +162,19 @@ class ExamplesTest {
 		assertServed(link);
 		assertArrayEquals(content, Files.readAllBytes(file(link)));
 		delete("/delete_video", link);
+	}
+
+	@Test
+	void deletesOnlyUploads() throws Exception {
+		for (String path : new String[] { "/delete_image", "/delete_file", "/delete_video" }) {
+			for (String src : new String[] { "/WEB-INF/keep.txt", "/public/../keep.txt" }) {
+				Path kept = Files.write(webapp.resolve(src.substring(1)).normalize(), new byte[] { 1 });
+
+				post(path, "src=" + URLEncoder.encode(src, StandardCharsets.UTF_8));
+
+				assertTrue(Files.exists(kept), path + " deleted " + src);
+			}
+		}
 	}
 
 	@Test

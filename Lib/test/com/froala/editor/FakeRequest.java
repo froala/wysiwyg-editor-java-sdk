@@ -9,7 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.Part;
 
 /**
- * Minimal servlet request whose context serves files from a folder.
+ * Minimal servlet request whose context serves files from a folder. Without a
+ * folder it acts like a server that can't map paths to disk.
  */
 final class FakeRequest {
 
@@ -41,7 +42,8 @@ final class FakeRequest {
 		ServletContext context = proxy(ServletContext.class, (method, args) -> {
 			switch (method) {
 			case "getRealPath":
-				return root.resolve(((String) args[0]).substring(1)).toString();
+				return root == null || args[0] == null ? null
+						: root.resolve(((String) args[0]).substring(1)).toString();
 			case "getMimeType":
 				return ((String) args[0]).endsWith(".png") ? "image/png" : "text/plain";
 			default:

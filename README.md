@@ -13,6 +13,8 @@ Easing the [Froala WYSIWYG HTML Editor](https://github.com/froala/wysiwyg-editor
 
 Version 6.0 uses `jakarta.servlet` instead of `javax.servlet`. Your application has to run on a `jakarta.servlet` container, and its own imports have to change from `javax.servlet` to `jakarta.servlet`. If you can't move yet, stay on 5.x.
 
+Deleting is stricter in 6.0, because the path comes from the browser. `File.delete(request, src)` (and the `Image` and `Video` versions) now only deletes a file named the way the SDK names uploads, and never one in `WEB-INF` or `META-INF` or outside your web application. To keep deletes to your upload folder, pass it as well: `Image.delete(request, src, "/public/")`.
+
 ## Build
 
 You need JDK 17 or later (JDK 25 LTS is recommended) and [Maven](https://maven.apache.org/) 3.9 or later.
@@ -66,6 +68,7 @@ The examples run on Tomcat 11 at `http://localhost:3005/`. The Amazon S3 example
 ## Documentation
 
  * [Official documentation](https://www.froala.com/wysiwyg-editor/docs/sdks/java)
+ * API reference: `mvn -Prelease package` builds it in `Lib/target/reports/apidocs` and as `Lib/target/wysiwyg-editor-java-sdk-<version>-javadoc.jar`.
 
 ## Help
 - Found a bug or have some suggestions? Just submit an issue.

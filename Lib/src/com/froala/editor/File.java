@@ -2,6 +2,7 @@ package com.froala.editor;
 
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -161,7 +162,11 @@ public final class File {
 	}
 
 	/**
-	 * Delete a file from disk.
+	 * Delete a file the SDK uploaded. The path comes from the browser, so only a
+	 * file named the way {@link #upload} names files is deleted, and never one in
+	 * WEB-INF or META-INF or outside the web application. Use
+	 * {@link #delete(HttpServletRequest, String, String)} to keep it to the upload
+	 * folder.
 	 *
 	 * @param req
 	 *            Used to get the servlet context.
@@ -169,11 +174,45 @@ public final class File {
 	 *            Server file path.
 	 */
 	public static void delete(HttpServletRequest req, String src) {
+		if (src != null && src.substring(src.lastIndexOf('/') + 1).matches("[0-9a-f]{40}(\\.[A-Za-z0-9]+)?")) {
+			delete(req, src, "/");
+		}
+	}
+
+	/**
+	 * Delete a file from disk, only if it is in the given folder. Anything else is
+	 * left alone, as are paths the server can't map to disk.
+	 *
+	 * @param req
+	 *            Used to get the servlet context.
+	 * @param src
+	 *            Server file path.
+	 * @param folder
+	 *            Server folder the files were uploaded to, such as "/public/".
+	 */
+	public static void delete(HttpServletRequest req, String src, String folder) {
+
+		if (src == null || folder == null || !src.startsWith("/") || src.contains("\\")) {
+			return;
+		}
+		String prefix = folder.endsWith("/") ? folder : folder + "/";
+		String upper = src.toUpperCase(Locale.ROOT);
+		if (!src.startsWith(prefix) || upper.startsWith("/WEB-INF/") || upper.startsWith("/META-INF/")) {
+			return;
+		}
+		for (String segment : src.split("/")) {
+			if (segment.equals("..") || segment.equals(".")) {
+				return;
+			}
+		}
 
 		String filePath = getAbsoluteServerPath(req, src);
+		if (filePath == null) {
+			return;
+		}
 
 		java.io.File file = new java.io.File(filePath);
-		if (file.exists()) {
+		if (file.isFile()) {
 			file.delete();
 		}
 	}

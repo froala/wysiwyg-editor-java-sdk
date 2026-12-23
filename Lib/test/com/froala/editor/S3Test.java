@@ -4,9 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.TimeZone;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -56,14 +62,16 @@ class S3Test {
 				params.get("x-amz-signature"));
 	}
 
-	@Test
-	void describesTheUploadInThePolicy() throws Exception {
-		Map<Object, Object> hash = S3.getHash(config("eu-west-1"));
+	private static JsonObject policy(Map<Object, Object> hash) {
 		Map<?, ?> params = (Map<?, ?>) hash.get("params");
-
-		JsonObject policy = JsonParser.parseString(
+		return JsonParser.parseString(
 				new String(Base64.getDecoder().decode((String) params.get("policy")), StandardCharsets.UTF_8))
 				.getAsJsonObject();
+	}
+
+	@Test
+	void describesTheUploadInThePolicy() throws Exception {
+		JsonObject policy = policy(S3.getHash(config("eu-west-1")));
 
 		String conditions = policy.get("conditions").toString();
 		assertTrue(conditions.contains("{\"bucket\":\"test-bucket\"}"));
@@ -84,5 +92,43 @@ class S3Test {
 	@Test
 	void usesTheDefaultRegionWhenNoneIsSet() throws Exception {
 		assertEquals("s3", S3.getHash(config(null)).get("region"));
+	}
+
+	@Test
+	void usesTheDefaultRegionWhenItIsReadAtRunTime() throws Exception {
+		// A region from the environment is never the same object as a constant.
+		for (String region : new String[] { new String("us-east-1"), new String("s3") }) {
+			Map<Object, Object> hash = S3.getHash(config(region));
+			Map<?, ?> params = (Map<?, ?>) hash.get("params");
+
+			assertEquals("s3", hash.get("region"));
+			assertEquals("us-east-1", ((String) params.get("x-amz-credential")).split("/")[2]);
+		}
+	}
+
+	@Test
+	void usesUtcInEveryTimeZone() throws Exception {
+		TimeZone original = TimeZone.getDefault();
+		try {
+			// At any moment, the local date differs from the UTC date in one of the last two.
+			for (String zone : new String[] { "America/Chicago", "Asia/Kolkata", "Etc/GMT+12", "Etc/GMT-14" }) {
+				TimeZone.setDefault(TimeZone.getTimeZone(zone));
+
+				LocalDate before = LocalDate.now(ZoneOffset.UTC);
+				Map<Object, Object> hash = S3.getHash(config("eu-west-1"));
+				LocalDate after = LocalDate.now(ZoneOffset.UTC);
+
+				Duration left = Duration.between(Instant.now(),
+						Instant.parse(policy(hash).get("expiration").getAsString()));
+				assertTrue(left.toSeconds() > 4 * 60 && left.toSeconds() <= 5 * 60, zone + ": " + left);
+
+				LocalDate signed = LocalDate.parse(
+						((String) ((Map<?, ?>) hash.get("params")).get("x-amz-date")).substring(0, 8),
+						DateTimeFormatter.BASIC_ISO_DATE);
+				assertTrue(signed.equals(before) || signed.equals(after), zone + ": " + signed);
+			}
+		} finally {
+			TimeZone.setDefault(original);
+		}
 	}
 }

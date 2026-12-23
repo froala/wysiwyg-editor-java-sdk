@@ -36,7 +36,7 @@ public class DeleteImage extends HttpServlet {
 		String src = request.getParameter("src");
 
 		try {
-			Image.delete(request, src);
+			Image.delete(request, src, "/public/");
 		} catch (Exception e) {
 			e.printStackTrace();
 			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

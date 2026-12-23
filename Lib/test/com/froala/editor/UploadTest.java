@@ -10,8 +10,10 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.imageio.ImageIO;
 
@@ -60,6 +62,29 @@ class UploadTest {
 
 		assertTrue(((String) response.get("link")).matches("/public/[0-9a-f]{40}\\.png"));
 		assertArrayEquals(content, Files.readAllBytes(stored(response)));
+	}
+
+	@Test
+	void namesEveryUploadDifferently() throws Exception {
+		Set<String> names = new HashSet<>();
+		for (int i = 0; i < 5000; i++) {
+			names.add(Utils.generateUniqueString());
+		}
+
+		assertEquals(5000, names.size());
+	}
+
+	@Test
+	void reportsAFolderThatIsNotOnDisk() {
+		Exception upload = assertThrows(Exception.class, () -> Image.upload(
+				FakeRequest.multipart(null, "file", "photo.png", "image/png", new byte[] { 1 }), "/public/"));
+		assertEquals("The upload folder is not available on disk: /public/", upload.getMessage());
+
+		Exception unmapped = assertThrows(Exception.class, () -> Image.list(FakeRequest.get(null), "/public/"));
+		assertEquals("The image folder is not available on disk: /public/", unmapped.getMessage());
+
+		Exception missing = assertThrows(Exception.class, () -> Image.list(FakeRequest.get(root), "/missing/"));
+		assertEquals("The image folder is not available on disk: /missing/", missing.getMessage());
 	}
 
 	@Test
@@ -151,14 +176,42 @@ class UploadTest {
 
 	@Test
 	void deletesFiles() throws Exception {
-		for (String name : List.of("image.png", "file.txt", "video.mp4")) {
-			Files.write(uploads.resolve(name), new byte[] { 1 });
+		String name = "0123456789abcdef0123456789abcdef01234567";
+		for (String file : List.of(name + ".png", name + ".txt", name + ".mp4", "named.png")) {
+			Files.write(uploads.resolve(file), new byte[] { 1 });
 		}
 
-		Image.delete(FakeRequest.get(root), "/public/image.png");
-		File.delete(FakeRequest.get(root), "/public/file.txt");
-		Video.delete(FakeRequest.get(root), "/public/video.mp4");
+		Image.delete(FakeRequest.get(root), "/public/" + name + ".png");
+		File.delete(FakeRequest.get(root), "/public/" + name + ".txt");
+		Video.delete(FakeRequest.get(root), "/public/" + name + ".mp4");
+		File.delete(FakeRequest.get(root), "/public/named.png");
+		assertEquals(1, uploadCount());
 
+		Image.delete(FakeRequest.get(root), "/public/named.png", "/public/");
+
+		assertEquals(0, uploadCount());
+	}
+
+	@Test
+	void deletesOnlyInsideTheUploadFolder() throws Exception {
+		Files.write(uploads.resolve("photo.png"), new byte[] { 1 });
+		Files.createDirectories(root.resolve("WEB-INF"));
+		for (String name : List.of("index.html", "WEB-INF/web.xml")) {
+			Files.write(root.resolve(name), new byte[] { 1 });
+		}
+
+		for (String src : new String[] { "/index.html", "/public/../index.html", "/WEB-INF/web.xml",
+				"/web-inf/web.xml", "/public", "public/photo.png", null }) {
+			Image.delete(FakeRequest.get(root), src, "/public/");
+			File.delete(FakeRequest.get(root), src);
+		}
+		Image.delete(FakeRequest.get(null), "/public/photo.png", "/public/");
+
+		assertTrue(Files.exists(root.resolve("index.html")));
+		assertTrue(Files.exists(root.resolve("WEB-INF/web.xml")));
+		assertTrue(Files.exists(uploads.resolve("photo.png")));
+
+		Image.delete(FakeRequest.get(root), "/public/photo.png", "/public/");
 		assertEquals(0, uploadCount());
 	}
 
