@@ -1,12 +1,13 @@
 package com.froala.editor;
 
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Date;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
-
-import org.apache.commons.codec.binary.Base64;
 
 import com.froala.editor.s3.S3Config;
 import com.google.gson.Gson;
@@ -38,7 +39,7 @@ public final class S3 {
 
 		// Check default region.
 		config.region = config.region != null ? config.region : "us-east-1";
-		config.region = config.region == "s3" ? "us-east-1" : config.region;
+		config.region = "s3".equals(config.region) ? "us-east-1" : config.region;
 
 		// Important variables that will be used throughout this example.
 		String bucket = config.bucket;
@@ -51,16 +52,15 @@ public final class S3 {
 		String accessKey = config.accessKey;
 		String secretKey = config.secretKey;
 
-		SimpleDateFormat dt = new SimpleDateFormat("yyyyMMdd");
-		Date now = new Date();
-
-		String dateString = dt.format(now);
+		// Amazon reads both dates as UTC, whatever the server's time zone is.
+		Instant now = Instant.now();
+		String dateString = DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneOffset.UTC).format(now);
 
 		String credential = Utils.join("/", new String[] { accessKey, dateString, region, "s3/aws4_request" });
 		String xAmzDate = dateString + "T000000Z";
 
-		SimpleDateFormat isoDt = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.000'Z'");
-		String expirationDateString = isoDt.format(new Date(System.currentTimeMillis() + 5 * 60 * 1000));
+		String expirationDateString = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.000'Z'")
+				.withZone(ZoneOffset.UTC).format(now.plus(5, ChronoUnit.MINUTES));
 
 		// Build policy.
 		Map<Object, Object> policy = new HashMap<Object, Object>();
@@ -102,7 +102,7 @@ public final class S3 {
 		policy.put("conditions", conditions);
 
 		// Encode policy to base64.
-		String policyBase64 = new String(Base64.encodeBase64(new Gson().toJson(policy).getBytes()));
+		String policyBase64 = Base64.getEncoder().encodeToString(new Gson().toJson(policy).getBytes());
 
 		// Get signature.
 		String signature;
@@ -121,7 +121,7 @@ public final class S3 {
 
 		Map<Object, Object> hash = new HashMap<Object, Object>();
 		hash.put("bucket", bucket);
-		hash.put("region", region != "us-east-1" ? "s3-" + region : "s3");
+		hash.put("region", !"us-east-1".equals(region) ? "s3-" + region : "s3");
 		hash.put("keyStart", keyStart);
 
 		Map<Object, Object> hashParams = new HashMap<Object, Object>();
