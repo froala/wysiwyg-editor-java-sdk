@@ -15,6 +15,8 @@ Version 6.0 uses `jakarta.servlet` instead of `javax.servlet`. Your application 
 
 Deleting is stricter in 6.0, because the path comes from the browser. `File.delete(request, src)` (and the `Image` and `Video` versions) now only deletes a file named the way the SDK names uploads, and never one in `WEB-INF` or `META-INF` or outside your web application. To keep deletes to your upload folder, pass it as well: `Image.delete(request, src, "/public/")`.
 
+If you added the 5.x jar by hand, remove it and the jars you copied from `Lib/lib` (Commons IO, Gson, Thumbnailator, Commons Codec and Commons Lang), then add 6.0 and its libraries as described under [Installation](#installation). 6.0 doesn't need Commons Codec or Commons Lang.
+
 ## Build
 
 You need JDK 17 or later (JDK 25 LTS is recommended) and [Maven](https://maven.apache.org/) 3.9 or later.
@@ -45,17 +47,67 @@ To use a version you built yourself, run `mvn install` as above first.
 
 1. Download `wysiwyg-editor-java-sdk-<version>.jar` from [Maven Central](https://central.sonatype.com/artifact/com.froala/wysiwyg-editor-java-sdk), or build it with `mvn -pl Lib -am package` (it's written to `Lib/target`), and add it to your project.
 
-2. Add the libraries it needs. This copies them to `Lib/target/dependency`:
+2. Add the libraries it needs, from Maven Central:
+
+| Library | Version |
+| --- | --- |
+| [Commons IO](https://central.sonatype.com/artifact/commons-io/commons-io) (`commons-io:commons-io`) | 2.22.0 |
+| [Gson](https://central.sonatype.com/artifact/com.google.code.gson/gson) (`com.google.code.gson:gson`) | 2.15.0 |
+| [Thumbnailator](https://central.sonatype.com/artifact/net.coobird/thumbnailator) (`net.coobird:thumbnailator`) | 0.4.21 |
+
+If you have this repository, this copies them to `Lib/target/dependency` instead:
 
 ```
 mvn -pl Lib dependency:copy-dependencies -DincludeScope=runtime
 ```
 
+Your servlet container provides `jakarta.servlet`, so don't add it to your application.
+
 ### IDE
 
 Import the repository as an existing Maven project in Eclipse, IntelliJ IDEA or VS Code.
 
+## Usage
+
+Each editor action is a servlet that calls the SDK and returns its result as JSON. This one handles image uploads and saves them in the web application's `/public/` folder:
+
+```java
+import java.io.IOException;
+import java.util.Map;
+
+import jakarta.servlet.annotation.MultipartConfig;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import com.froala.editor.Image;
+import com.google.gson.Gson;
+
+@WebServlet("/upload_image")
+@MultipartConfig
+public class UploadImage extends HttpServlet {
+
+	@Override
+	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
+		Map<Object, Object> result;
+		try {
+			result = Image.upload(request, "/public/");
+		} catch (Exception e) {
+			result = Map.of("error", e.toString());
+		}
+		response.setContentType("application/json");
+		response.setCharacterEncoding("UTF-8");
+		response.getWriter().write(new Gson().toJson(result));
+	}
+}
+```
+
+Point the editor at it with `imageUploadURL: '/upload_image'`. The servlets in [`Examples/src/com/froala/examples/servlets`](Examples/src/com/froala/examples/servlets) cover the rest: file and video uploads, validation, resizing, the image manager, deleting and Amazon S3.
+
 ## Run the examples
+
+Besides JDK 17 and Maven, you need [Node.js](https://nodejs.org/) for `npx bower install`, which downloads the editor the examples use.
 
 ```
 cd Examples
