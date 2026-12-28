@@ -29,7 +29,7 @@ This builds the SDK and the examples, runs the tests and adds the SDK to your lo
 
 ### Maven
 
-Run `mvn install` as above, then add the SDK to your project:
+The SDK is published to Maven Central. Add it to your project:
 
 ```xml
 <dependency>
@@ -39,9 +39,11 @@ Run `mvn install` as above, then add the SDK to your project:
 </dependency>
 ```
 
+To use a version you built yourself, run `mvn install` as above first.
+
 ### Jar
 
-1. Add `Lib/wysiwyg-editor-java-sdk.jar` to your project.
+1. Download `wysiwyg-editor-java-sdk-<version>.jar` from [Maven Central](https://central.sonatype.com/artifact/com.froala/wysiwyg-editor-java-sdk), or build it with `mvn -pl Lib -am package` (it's written to `Lib/target`), and add it to your project.
 
 2. Add the libraries it needs. This copies them to `Lib/target/dependency`:
 
