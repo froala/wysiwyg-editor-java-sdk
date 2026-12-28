@@ -10,7 +10,8 @@ import jakarta.servlet.http.Part;
 
 /**
  * Minimal servlet request whose context serves files from a folder. Without a
- * folder it acts like a server that can't map paths to disk.
+ * folder it acts like a server that can't map paths to disk. Like Tomcat, it
+ * reads repeated slashes as one.
  */
 final class FakeRequest {
 
@@ -43,7 +44,7 @@ final class FakeRequest {
 			switch (method) {
 			case "getRealPath":
 				return root == null || args[0] == null ? null
-						: root.resolve(((String) args[0]).substring(1)).toString();
+						: root.resolve(((String) args[0]).replaceAll("/+", "/").substring(1)).toString();
 			case "getMimeType":
 				return ((String) args[0]).endsWith(".png") ? "image/png" : "text/plain";
 			default:

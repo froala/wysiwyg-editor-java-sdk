@@ -139,7 +139,7 @@ public final class File {
 		if (options.getValidation() != null
 				&& !options.getValidation().check(targetFile.getPath(), filePart.getContentType())) {
 
-			delete(req, linkName);
+			targetFile.delete();
 			throw new Exception("File does not meet the validation.");
 		}
 
@@ -192,7 +192,8 @@ public final class File {
 	 */
 	public static void delete(HttpServletRequest req, String src, String folder) {
 
-		if (src == null || folder == null || !src.startsWith("/") || src.contains("\\")) {
+		// Tomcat reads "//" as "/", so "//WEB-INF/" would get past the check below.
+		if (src == null || folder == null || !src.startsWith("/") || src.contains("\\") || src.contains("//")) {
 			return;
 		}
 		String prefix = folder.endsWith("/") ? folder : folder + "/";

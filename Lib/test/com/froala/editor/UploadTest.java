@@ -143,6 +143,17 @@ class UploadTest {
 	}
 
 	@Test
+	void removesARejectedUploadWhateverItsExtension() throws Exception {
+		for (String name : new String[] { "shell.p_hp", "a.x-y", "b.tar-gz", "c.p\u00f1g", "d.", "e" }) {
+			assertThrows(Exception.class, () -> Image.upload(
+					FakeRequest.multipart(root, "file", name, "text/html", new byte[] { 1 }), "/public/"), name);
+			assertThrows(Exception.class, () -> Video.upload(
+					FakeRequest.multipart(root, "file", name, "text/html", new byte[] { 1 }), "/public/"), name);
+			assertEquals(0, uploadCount(), name);
+		}
+	}
+
+	@Test
 	void appliesCustomValidation() throws Exception {
 		FileOptions options = new FileOptions();
 		options.setFieldname("myFile");
@@ -206,6 +217,15 @@ class UploadTest {
 			File.delete(FakeRequest.get(root), src);
 		}
 		Image.delete(FakeRequest.get(null), "/public/photo.png", "/public/");
+
+		// Tomcat reads "//WEB-INF" as "/WEB-INF".
+		String hidden = "WEB-INF/0123456789abcdef0123456789abcdef01234567.png";
+		Files.write(root.resolve(hidden), new byte[] { 1 });
+		for (String src : new String[] { "//WEB-INF/web.xml", "///WEB-INF/web.xml", "/public//photo.png" }) {
+			File.delete(FakeRequest.get(root), src, "/");
+		}
+		File.delete(FakeRequest.get(root), "//" + hidden);
+		assertTrue(Files.exists(root.resolve(hidden)));
 
 		assertTrue(Files.exists(root.resolve("index.html")));
 		assertTrue(Files.exists(root.resolve("WEB-INF/web.xml")));
