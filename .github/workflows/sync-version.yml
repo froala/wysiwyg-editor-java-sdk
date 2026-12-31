@@ -13,7 +13,7 @@ jobs:
    
     steps:
      - name: Checkout repository
-       uses: actions/checkout@v4
+       uses: actions/checkout@v7
        with:
          token: ${{ secrets.PAT }}
          
@@ -71,15 +71,24 @@ jobs:
        run: |
          jq --arg VERSION "$VERSION" '.version = $VERSION | .dependencies["froala-wysiwyg-editor"] = "^\($VERSION)"' ./Examples/bower.json > tmp.json
          mv tmp.json ./Examples/bower.json
+
+     - name: Set up JDK
+       uses: actions/setup-java@v6
+       with:
+         distribution: temurin
+         java-version: '25'
+
+     - name: Update the Maven version
+       run: mvn -B org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
          
      - name: Commit changes
        run: |
          git config user.name "froala-travis-bot"
          git config user.email "froala_git_travis_bot@idera.com"
 
-         git add ./Examples/bower.json
+         git add ./Examples/bower.json pom.xml Lib/pom.xml Examples/pom.xml
 
-         git commit -m "chore: update Examples/bower.json to v${VERSION}" || echo "Nothing to commit"
+         git commit -m "chore: update to v${VERSION}" || echo "Nothing to commit"
          git push origin "$BRANCH"
          
      - name: Create Pull Request

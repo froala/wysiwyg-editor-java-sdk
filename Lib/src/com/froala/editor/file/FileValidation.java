@@ -1,7 +1,7 @@
 package com.froala.editor.file;
 
 import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.lang.ArrayUtils;
+import java.util.Arrays;
 
 import com.froala.editor.CustomValidation;
 
@@ -106,7 +106,7 @@ public class FileValidation {
 			return customValidation.validate(filePath, mimeType);
 		}
 
-		return ArrayUtils.contains(allowedExts, FilenameUtils.getExtension(filePath).toLowerCase())
-				&& ArrayUtils.contains(allowedMimeTypes, mimeType.toLowerCase());
+		return Arrays.asList(allowedExts).contains(FilenameUtils.getExtension(filePath).toLowerCase())
+				&& Arrays.asList(allowedMimeTypes).contains(mimeType.toLowerCase());
 	}
 }

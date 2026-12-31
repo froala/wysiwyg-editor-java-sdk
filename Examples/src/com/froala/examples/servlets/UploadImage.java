@@ -4,12 +4,12 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.servlet.ServletException;
-import javax.servlet.annotation.MultipartConfig;
-import javax.servlet.annotation.WebServlet;
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import com.froala.editor.Image;
 import com.google.gson.Gson;
@@ -49,22 +49,10 @@ public class UploadImage extends HttpServlet {
 			responseData = new HashMap<Object, Object>();
 			responseData.put("error", e.toString());
 		}
-		// Wait for 10 secs for image upload
-		synchronized (responseData) {
-		    try
-            {
-                responseData.wait(10000);
-                String jsonResponseData = new Gson().toJson(responseData);
-                response.setContentType("application/json");
-                response.setCharacterEncoding("UTF-8");
-                response.getWriter().write(jsonResponseData);
-            }
-            catch ( InterruptedException e )
-            {
-                // TODO Auto-generated catch block
-                e.printStackTrace();
-            }
-		}
+		String jsonResponseData = new Gson().toJson(responseData);
+		response.setContentType("application/json");
+		response.setCharacterEncoding("UTF-8");
+		response.getWriter().write(jsonResponseData);
 	}
 
 }

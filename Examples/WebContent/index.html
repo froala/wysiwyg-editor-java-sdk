@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/bower_components/froala-wysiwyg-editor/css/plugins/colors.css">
   <link rel="stylesheet" href="/bower_components/froala-wysiwyg-editor/css/plugins/emoticons.css">
   <link rel="stylesheet" href="/bower_components/froala-wysiwyg-editor/css/plugins/file.css">
+  <link rel="stylesheet" href="/bower_components/froala-wysiwyg-editor/css/plugins/files_manager.css">
   <link rel="stylesheet" href="/bower_components/froala-wysiwyg-editor/css/plugins/fullscreen.css">
   <link rel="stylesheet" href="/bower_components/froala-wysiwyg-editor/css/plugins/image_manager.css">
   <link rel="stylesheet" href="/bower_components/froala-wysiwyg-editor/css/plugins/image.css">
@@ -77,6 +78,7 @@
         imageUploadParams: {
           id: 'my_editor'
         },
+        filesManagerUploadURL: '/upload_file',
         fileUploadURL: '/upload_file',
         fileUploadParams: {
           id: 'my_editor'
@@ -160,10 +162,11 @@
   <script>
     (function() {
       new FroalaEditor('#edit-resize',{
-        imageUploadURL: '/upload_image',
+        imageUploadURL: '/upload_image_resize',
         imageUploadParams: {
           id: 'my_editor'
         },
+        filesManagerUploadURL: '/upload_file',
         fileUploadURL: '/upload_file',
         fileUploadParams: {
           id: 'my_editor'
@@ -229,6 +232,8 @@
           id: 'my_editor'
         },
         imageUploadParam: 'myImage',
+        filesManagerUploadURL: '/upload_file_validation',
+        filesManagerUploadParam: 'myFile',
         fileUploadURL: '/upload_file_validation',
         fileUploadParams: {
           id: 'my_editor'
@@ -296,6 +301,7 @@
         new FroalaEditor('#edit-amazon',{
           imageUploadToS3: data,
           fileUploadToS3: data,
+          filesManagerUploadToS3: data,
           videoUploadToS3: data
         })
       });

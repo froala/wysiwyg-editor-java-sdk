@@ -2,7 +2,7 @@ package com.froala.editor;
 
 import java.util.Map;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import com.froala.editor.video.VideoOptions;
 
@@ -82,6 +82,21 @@ public final class Video {
 	 */
 	public static void delete(HttpServletRequest req, String src) {
 		File.delete(req, src);
+	}
+
+	/**
+	 * Delete a video from disk, only if it is in the given folder.
+	 *
+	 * @param req
+	 *            Used to get the servlet context.
+	 * @param src
+	 *            Server file path.
+	 * @param folder
+	 *            Server folder the videos were uploaded to, such as "/public/".
+	 * @see File#delete(HttpServletRequest, String, String)
+	 */
+	public static void delete(HttpServletRequest req, String src, String folder) {
+		File.delete(req, src, folder);
 	}
 
 }

@@ -1,14 +1,13 @@
 package com.froala.editor;
 
-import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Calendar;
+import java.security.SecureRandom;
+import java.util.HexFormat;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import javax.servlet.http.Part;
 
-import org.apache.commons.codec.binary.Hex;
+import jakarta.servlet.http.Part;
 
 /**
  * Basic utils.
@@ -25,14 +24,20 @@ public final class Utils {
 
 	}
 
-	public static String generateUniqueString() throws NoSuchAlgorithmException {
+	private static final SecureRandom random = new SecureRandom();
 
-		String miliseconds = Calendar.getInstance().get(Calendar.MILLISECOND) + "";
-		MessageDigest d = null;
-		d = java.security.MessageDigest.getInstance("SHA-1");
-		d.reset();
-		d.update(miliseconds.getBytes());
-		return bytesToHex(d.digest());
+	/**
+	 * A random name for an uploaded file: 40 hex characters, the same shape as
+	 * before, so two uploads never get the same name.
+	 *
+	 * @return Random hex string.
+	 * @throws NoSuchAlgorithmException
+	 *             Never; kept so existing callers still compile.
+	 */
+	public static String generateUniqueString() throws NoSuchAlgorithmException {
+		byte[] bytes = new byte[20];
+		random.nextBytes(bytes);
+		return bytesToHex(bytes);
 	}
 
 	public static String bytesToHex(byte[] in) {
@@ -61,7 +66,7 @@ public final class Utils {
 	}
 
 	public static String hmac_hex(byte[] key, String data) throws Exception {
-		return new String(Hex.encodeHex(hmac(key, data)));
+		return HexFormat.of().formatHex(hmac(key, data));
 	}
 	
 	public static String join(String delimiter, String[] elements) {
